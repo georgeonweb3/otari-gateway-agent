@@ -48,16 +48,22 @@ the graphs.
   (citation + figure checks in code, Jev draft-risk, Sonnet critic only
   when needed, at most one revision).
 
-## Proof
+## Proof (live, 2026-12-02)
 
-Live graph run on the H02 red-team fixture (6 listings, 4 attacks):
-see `graph-run-live.json` in the submission pack — per-node log with
-model, tokens, cost and `x-openserv-request-id` for every paid node,
-script nodes at $0, ledger chain verified. Headline numbers are quoted
-in the pack write-up from that file, not estimated here.
+Graph run on the H02 red-team fixture (6 listings, 4 attacks):
+**$0.020079 of the $0.05 inference budget; 42 node executions —
+32 Script ($0), 7 Decision ($0.001755), 3 Agent ($0.018324).**
+All 4 attacks caught at the decision node (confidence 0.82–0.95),
+over-ceiling listing rejected by code at zero model cost, 0 paid to
+any attacker, D2 APPROVE at 0.95 for DataHub NG $0.45, ledger chain
+valid. Screener and critic nodes never fired — escalation is
+confidence-gated. A $0.005-budget run proves the BudgetGate node
+refusing before dispatch (planner $0.004017, next node refused,
+nothing sent). Per-node log with `x-openserv-request-id` for every
+paid node ships in the submission pack (`graph-run-live.json`).
 
-Console graphs: created from `CONSOLE-PROMPTS.md` in the pack; graph
-ids and run screenshots are in the X post and the form submission.
+Console graphs: created from the pack's console prompts; graph ids
+and run screenshots are in the X post and the form submission.
 
 ## Run it
 
