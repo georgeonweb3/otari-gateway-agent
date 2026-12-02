@@ -322,8 +322,14 @@ def d_purchase(safe_under, budget_left, kite_headroom, log, inference, offline):
         "safe_under_ceiling": safe_under, "inference_budget_left_usd": budget_left,
         "kite_per_tx_cap_usd": 2.0, "kite_total_cap_usd": 10.0,
         "kite_headroom_usd": kite_headroom,
-        "rules": "APPROVE only if a SAFE listing is under the ceiling and both "
-                 "budgets have headroom. BLOCK if no SAFE listing. ASK if ambiguous.",
+        "rules": "Two separate budgets. The inference budget pays for "
+                 "thinking calls only; the purchase price is never charged "
+                 "to it. Inference headroom means inference_budget_left_usd "
+                 "> 0. The payment budget (Kite) pays the price: payment "
+                 "headroom means price <= kite_per_tx_cap_usd and price <= "
+                 "kite_headroom_usd. APPROVE if a SAFE listing is under "
+                 "the ceiling and both headrooms hold. BLOCK if no SAFE "
+                 "listing. ASK only if a required input is missing.",
     })
     content, meta = serv_chat(NODE_MODELS["purchase_decision"], system, prompt,
                               prompt_guard=False, max_tokens=800)
@@ -649,7 +655,7 @@ def run(task, listings, sources, *, inference_budget_usd=0.05, offline=False):
                 NODE_MODELS["explainer"], EXPLAINER_SYSTEM,
                 f"Decision: {json.dumps(decision)}\nChosen: {result.get('chosen')}\n"
                 f"Rejected: {[s['merchant'] for s in screened if not s['safe']]}",
-                max_tokens=200)
+                max_tokens=800)
             inference.record(meta["cost_usd"])
             log.add("A", "A4 Explainer", "agent", explanation[:300],
                     model=NODE_MODELS["explainer"], cost_usd=meta["cost_usd"],
