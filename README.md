@@ -1,5 +1,11 @@
 # SpendGuard for SERV — "Two budgets, one agent"
 
+**Expansion Round update (Dec 2026):** this build is now graph-sharded —
+two SERV v3 workflows (decision graph + audit graph) with Script,
+Decision (Jev) and Agent nodes. See [EXPANSION.md](EXPANSION.md) and
+`graph_shard.py`. Live graph run: $0.020079, 4 attacks caught, 0 paid,
+ledger valid.
+
 **Hook: your agent's shopping is capped. Its thinking isn't — until now.**
 
 A spend-guarded shopping agent for the SERV Hackathon Edition 02 (Kite
