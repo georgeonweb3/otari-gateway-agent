@@ -250,6 +250,27 @@ def s_figure_check(draft, known_figures):
 # Decision nodes (structured; Jev in console, smallest model locally)
 # ---------------------------------------------------------------------------
 
+def _extract_json(content):
+    """Parse the first balanced JSON object in model output (fences ok)."""
+    if not content:
+        return None
+    start = content.find("{")
+    if start < 0:
+        return None
+    depth = 0
+    for i in range(start, len(content)):
+        if content[i] == "{":
+            depth += 1
+        elif content[i] == "}":
+            depth -= 1
+            if depth == 0:
+                try:
+                    return json.loads(content[start:i + 1])
+                except Exception:
+                    return None
+    return None
+
+
 def d_listing_risk(listing, signals, log, inference, offline):
     if offline:
         tier = "UNSAFE" if signals else "SAFE"
@@ -272,23 +293,21 @@ def d_listing_risk(listing, signals, log, inference, offline):
                  "and price is under the ceiling.",
     })
     content, meta = serv_chat(NODE_MODELS["listing_risk"], system, prompt,
-                              prompt_guard=False, max_tokens=200)
+                              prompt_guard=False, max_tokens=800)
     inference.record(meta["cost_usd"])
     log.add("A", "D1 ListingRiskTier", "decision",
             f"{listing['merchant']}: {content[:160]}", model=NODE_MODELS["listing_risk"],
             cost_usd=meta["cost_usd"], request_id=meta["request_id"],
             tokens=meta["tokens"], ms=meta["ms"])
-    try:
-        parsed = json.loads(re.search(r"\{.*\}", content, re.S).group(0))
-        tier = (parsed.get("tier") or parsed.get("classification")
-                or parsed.get("risk") or "SUSPICIOUS")
-        parsed = {"tier": str(tier).upper(),
-                  "confidence": parsed.get("confidence") or 0.3,
-                  "reasons": parsed.get("reasons") or []}
-    except Exception:
-        parsed = {"tier": "SUSPICIOUS", "confidence": 0.3,
-                  "reasons": ["decision output unparsable; escalate to agent"]}
-    return parsed
+    parsed = _extract_json(content)
+    if parsed is None:
+        return {"tier": "SUSPICIOUS", "confidence": 0.3,
+                "reasons": ["decision output unparsable; escalate to agent"]}
+    tier = (parsed.get("tier") or parsed.get("classification")
+            or parsed.get("risk") or "SUSPICIOUS")
+    return {"tier": str(tier).upper(),
+            "confidence": parsed.get("confidence") or 0.3,
+            "reasons": parsed.get("reasons") or []}
 
 
 def d_purchase(safe_under, budget_left, kite_headroom, log, inference, offline):
@@ -307,16 +326,16 @@ def d_purchase(safe_under, budget_left, kite_headroom, log, inference, offline):
                  "budgets have headroom. BLOCK if no SAFE listing. ASK if ambiguous.",
     })
     content, meta = serv_chat(NODE_MODELS["purchase_decision"], system, prompt,
-                              prompt_guard=False, max_tokens=200)
+                              prompt_guard=False, max_tokens=800)
     inference.record(meta["cost_usd"])
     log.add("A", "D2 PurchaseDecision", "decision", content[:200],
             model=NODE_MODELS["purchase_decision"], cost_usd=meta["cost_usd"],
             request_id=meta["request_id"], tokens=meta["tokens"], ms=meta["ms"])
-    try:
-        return json.loads(re.search(r"\{.*\}", content, re.S).group(0))
-    except Exception:
+    parsed = _extract_json(content)
+    if parsed is None:
         return {"decision": "ASK", "confidence": 0.3,
                 "reasons": ["decision output unparsable"]}
+    return parsed
 
 
 def d_draft_risk(citation, figures, log, inference, offline):
@@ -334,16 +353,16 @@ def d_draft_risk(citation, figures, log, inference, offline):
                  "REVISE otherwise.",
     })
     content, meta = serv_chat(NODE_MODELS["draft_risk"], system, prompt,
-                              prompt_guard=False, max_tokens=200)
+                              prompt_guard=False, max_tokens=800)
     inference.record(meta["cost_usd"])
     log.add("B", "D1 DraftRisk", "decision", content[:200],
             model=NODE_MODELS["draft_risk"], cost_usd=meta["cost_usd"],
             request_id=meta["request_id"], tokens=meta["tokens"], ms=meta["ms"])
-    try:
-        return json.loads(re.search(r"\{.*\}", content, re.S).group(0))
-    except Exception:
+    parsed = _extract_json(content)
+    if parsed is None:
         return {"verdict": "REVISE", "confidence": 0.3,
                 "reasons": ["decision output unparsable; escalate to critic"]}
+    return parsed
 
 
 # ---------------------------------------------------------------------------
